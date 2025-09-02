@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EdTech Chat Widget - Local Testing</title>
+    <style>
+        /* Chat Widget Styles */
+        .edtech-chat-widget {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 350px;
+            height: 500px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 10000;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        .chat-widget-hidden {
+            transform: translateY(100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-header h3 {
+            margin: 0;
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .chat-status {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .chat-close {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 5px;
+            border-radius: 50%;
+            transition: background 0.2s;
+        }
+
+        .chat-close:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .file-upload-section {
+            padding: 15px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .file-upload-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .file-input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .upload-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.2s;
+        }
+
+        .upload-btn:hover {
+            background: #5a6fd8;
+        }
+
+        .upload-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .upload-status {
+            margin-top: 8px;
+            font-size: 11px;
+            text-align: center;
+        }
+
+        .upload-success {
+            color: #28a745;
+        }
+
+        .upload-error {
+            color: #dc3545;
+        }
+
+        .upload-info {
+            color: #007bff;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            background: #fafbfc;
+        }
+
+        .message {
+            margin-bottom: 15px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message.ai {
+            text-align: left;
+        }
+
+        .message-bubble {
+            display: inline-block;
+            max-width: 80%;
+            padding: 10px 15px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.4;
+            word-wrap: break-word;
+        }
+
+        .user .message-bubble {
+            background: #667eea;
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .ai .message-bubble {
+            background: white;
+            color: #333;
+            border: 1px solid #e9ecef;
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-sources {
+            margin-top: 5px;
+            font-size: 11px;
+            color: #666;
+            text-align: left;
+        }
+
+        .typing-indicator {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            color: #666;
+            font-size: 12px;
+            margin: 10px 0;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 2px;
+        }
+
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: typingPulse 1.4s infinite ease-in-out;
+        }
+
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes typingPulse {
+            0%, 80%, 100% { transform: scale(0.8); opacity: 0.5; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        .chat-input-area {
+            padding: 15px;
+            background: white;
+            border-top: 1px solid #e9ecef;
+        }
+
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f8f9fa;
+            border-radius: 25px;
+            padding: 5px;
+        }
+
+        .chat-input {
+            flex: 1;
+            border: none;
+            background: none;
+            padding: 10px 15px;
+            font-size: 14px;
+            outline: none;
+            resize: none;
+            min-height: 20px;
+            max-height: 100px;
+        }
+
+        .send-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .send-btn:hover {
+            background: #5a6fd8;
+        }
+
+        .send-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* Chat Toggle Button */
+        .chat-toggle {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 50%;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 24px;
+            z-index: 9999;
+            transition: all 0.3s ease;
+        }
+
+        .chat-toggle:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .welcome-message {
+            text-align: center;
+            color: #666;
+            font-size: 13px;
+            margin: 20px;
+            line-height: 1.4;
+        }
+
+        .example-questions {
+            margin: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 10px;
+            border: 1px solid #e9ecef;
+        }
+
+        .example-questions h4 {
+            margin: 0 0 10px 0;
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .example-question {
+            display: block;
+            padding: 8px 12px;
+            margin: 5px 0;
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 15px;
+            color: #333;
+            text-decoration: none;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .example-question:hover {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+
+        /* Debug Info */
+        .debug-info {
+            position: fixed;
+            top: 10px;
+            left: 10px;
+            background: #f8f9fa;
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #dee2e6;
+            font-size: 12px;
+            font-family: monospace;
+            z-index: 9998;
+        }
+
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .edtech-chat-widget {
+                width: 100%;
+                height: 100%;
+                bottom: 0;
+                right: 0;
+                border-radius: 0;
+            }
+
+            .file-upload-wrapper {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .file-input {
+                width: 100%;
+            }
+
+            .example-questions {
+                margin: 10px;
+                padding: 10px;
+            }
+
+            .message-bubble {
+                max-width: 90%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Debug Info -->
+    <div class="debug-info" id="debugInfo">
+        🔧 Local Testing Mode<br>
+        API: <span id="apiStatus">Checking...</span><br>
+        WebSocket: <span id="wsStatus">Disconnected</span>
+    </div>
+
+    <!-- Chat Toggle Button -->
+    <button class="chat-toggle" id="chatToggle">
+        💬
+    </button>
+
+    <!-- Chat Widget -->
+    <div class="edtech-chat-widget chat-widget-hidden" id="chatWidget">
+        <!-- Header -->
+        <div class="chat-header">
+            <div>
+                <h3>Learning Assistant</h3>
+                <div class="chat-status" id="chatStatus">Ready to help you learn!</div>
+            </div>
+            <button class="chat-close" id="chatClose">×</button>
+        </div>
+
+        <!-- File Upload Section -->
+        <div class="file-upload-section">
+            <div class="file-upload-wrapper">
+                <input type="file" class="file-input" id="fileInput" accept=".pdf,.docx,.txt" title="Upload your study material">
+                <button class="upload-btn" id="uploadBtn">Upload</button>
+            </div>
+            <div class="upload-status" id="uploadStatus"></div>
+        </div>
+
+        <!-- Messages Area -->
+        <div class="chat-messages" id="chatMessages">
+            <div class="welcome-message">
+                👋 Hi! I'm your learning assistant. Upload a document to get started, then ask me questions about the material to help with your studies!
+                <br><br>
+                🔧 <strong>Local Testing Mode</strong> - Connected to localhost:8000
+            </div>
+
+            <div class="example-questions" id="exampleQuestions">
+                <h4>Try asking me:</h4>
+                <a class="example-question" onclick="askQuestion('Can you summarize the main points?')">
+                    📝 Can you summarize the main points?
+                </a>
+                <a class="example-question" onclick="askQuestion('What are the key concepts I should remember?')">
+                    🎯 What are the key concepts I should remember?
+                </a>
+                <a class="example-question" onclick="askQuestion('Can you create practice questions for me?')">
+                    ❓ Can you create practice questions for me?
+                </a>
+                <a class="example-question" onclick="askQuestion('Explain this topic in simple terms')">
+                    💡 Explain this topic in simple terms
+                </a>
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="chat-input-area">
+            <div class="input-wrapper">
+                <textarea
+                    class="chat-input"
+                    id="chatInput"
+                    placeholder="Ask a question about your study material..."
+                    rows="1"
+                ></textarea>
+                <button class="send-btn" id="sendBtn" title="Send message">
+                    ➤
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class EdTechChatWidget {
+            constructor() {
+                // 🔧 LOCAL TESTING CONFIGURATION
+                this.apiBase = 'http://localhost:8000';
+                this.wsBase = 'ws://localhost:8000';
+
+                this.sessionId = 'session-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+                this.ws = null;
+                this.isOpen = false;
+                this.hasDocument = false;
+
+                this.initializeElements();
+                this.bindEvents();
+                this.checkAPIConnection();
+                this.connectWebSocket();
+            }
+
+            initializeElements() {
+                this.chatToggle = document.getElementById('chatToggle');
+                this.chatWidget = document.getElementById('chatWidget');
+                this.chatClose = document.getElementById('chatClose');
+                this.chatMessages = document.getElementById('chatMessages');
+                this.chatInput = document.getElementById('chatInput');
+                this.sendBtn = document.getElementById('sendBtn');
+                this.fileInput = document.getElementById('fileInput');
+                this.uploadBtn = document.getElementById('uploadBtn');
+                this.uploadStatus = document.getElementById('uploadStatus');
+                this.chatStatus = document.getElementById('chatStatus');
+                this.exampleQuestions = document.getElementById('exampleQuestions');
+                this.debugInfo = document.getElementById('debugInfo');
+                this.apiStatus = document.getElementById('apiStatus');
+                this.wsStatus = document.getElementById('wsStatus');
+            }
+
+            async checkAPIConnection() {
+                try {
+                    const response = await fetch(`${this.apiBase}/health`);
+                    if (response.ok) {
+                        const data = await response.json();
+                        this.apiStatus.textContent = '✅ Connected';
+                        this.apiStatus.style.color = 'green';
+                        console.log('API Health Check:', data);
+                    } else {
+                        throw new Error('API not responding');
+                    }
+                } catch (error) {
+                    this.apiStatus.textContent = '❌ Failed';
+                    this.apiStatus.style.color = 'red';
+                    console.error('API Connection Error:', error);
+                    this.addMessage('⚠️ Backend API not responding. Make sure to run: python main.py', 'system');
+                }
+            }
+
+            bindEvents() {
+                // Toggle chat widget
+                this.chatToggle.addEventListener('click', () => this.toggleChat());
+                this.chatClose.addEventListener('click', () => this.closeChat());
+
+                // Send message
+                this.sendBtn.addEventListener('click', () => this.sendMessage());
+                this.chatInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.sendMessage();
+                    }
+                });
+
+                // File upload
+                this.uploadBtn.addEventListener('click', () => this.uploadFile());
+                this.fileInput.addEventListener('change', () => {
+                    const fileName = this.fileInput.files[0]?.name;
+                    this.uploadBtn.textContent = fileName ? 'Upload' : 'Upload';
+                });
+
+                // Auto-resize textarea
+                this.chatInput.addEventListener('input', () => {
+                    this.chatInput.style.height = 'auto';
+                    this.chatInput.style.height = Math.min(this.chatInput.scrollHeight, 100) + 'px';
+                });
+            }
+
+            connectWebSocket() {
+                try {
+                    this.ws = new WebSocket(`${this.wsBase}/ws/${this.sessionId}`);
+
+                    this.ws.onopen = () => {
+                        console.log('WebSocket connected');
+                        this.updateStatus('Connected');
+                        this.wsStatus.textContent = '✅ Connected';
+                        this.wsStatus.style.color = 'green';
+                    };
+
+                    this.ws.onmessage = (event) => {
+                        try {
+                            const response = JSON.parse(event.data);
+                            console.log('WebSocket Response:', response);
+                            this.addMessage(response.response, 'ai', response.sources);
+                            this.hideTyping();
+                        } catch (error) {
+                            console.error('Error parsing WebSocket message:', error);
+                        }
+                    };
+
+                    this.ws.onclose = () => {
+                        console.log('WebSocket disconnected');
+                        this.updateStatus('Disconnected - Please refresh');
+                        this.wsStatus.textContent = '❌ Disconnected';
+                        this.wsStatus.style.color = 'red';
+                    };
+
+                    this.ws.onerror = (error) => {
+                        console.error('WebSocket error:', error);
+                        this.updateStatus('Connection error');
+                        this.wsStatus.textContent = '❌ Error';
+                        this.wsStatus.style.color = 'red';
+                    };
+                } catch (error) {
+                    console.error('Failed to connect WebSocket:', error);
+                    this.updateStatus('Connection failed');
+                    this.wsStatus.textContent = '❌ Failed';
+                    this.wsStatus.style.color = 'red';
+                }
+            }
+
+            toggleChat() {
+                this.isOpen = !this.isOpen;
+                if (this.isOpen) {
+                    this.openChat();
+                } else {
+                    this.closeChat();
+                }
+            }
+
+            openChat() {
+                this.isOpen = true;
+                this.chatWidget.classList.remove('chat-widget-hidden');
+                this.chatToggle.style.display = 'none';
+
+                // Focus input if document is uploaded
+                if (this.hasDocument) {
+                    setTimeout(() => this.chatInput.focus(), 300);
+                }
+            }
+
+            closeChat() {
+                this.isOpen = false;
+                this.chatWidget.classList.add('chat-widget-hidden');
+                this.chatToggle.style.display = 'flex';
+            }
+
+            updateStatus(status) {
+                this.chatStatus.textContent = status;
+            }
+
+            async uploadFile() {
+                const file = this.fileInput.files[0];
+                if (!file) {
+                    this.showUploadStatus('Please select a file first', 'error');
+                    return;
+                }
+
+                console.log('Uploading file:', file.name, 'Size:', file.size, 'bytes');
+
+                const formData = new FormData();
+                formData.append('file', file);
+
+                this.uploadBtn.disabled = true;
+                this.uploadBtn.textContent = 'Uploading...';
+                this.showUploadStatus('Processing document...', 'info');
+
+                try {
+                    const response = await fetch(`${this.apiBase}/upload-document`, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    console.log('Upload response status:', response.status);
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        console.error('Upload failed:', errorText);
+                        throw new Error(`Upload failed: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+                    console.log('Upload success:', data);
+
+                    this.hasDocument = true;
+                    this.showUploadStatus(`✅ ${file.name} uploaded successfully!`, 'success');
+                    this.updateStatus('Document ready - Ask me anything!');
+
+                    // Hide example questions and show success message
+                    this.exampleQuestions.style.display = 'none';
+                    this.addMessage(`Document "${file.name}" has been uploaded and processed. You can now ask me questions about the material!`, 'system');
+
+                    // Focus on input
+                    this.chatInput.focus();
+
+                } catch (error) {
+                    console.error('Upload error:', error);
+                    this.showUploadStatus('❌ Upload failed. Check console for details.', 'error');
+                } finally {
+                    this.uploadBtn.disabled = false;
+                    this.uploadBtn.textContent = 'Upload';
+                }
+            }
+
+            showUploadStatus(message, type) {
+                this.uploadStatus.textContent = message;
+                this.uploadStatus.className = `upload-status upload-${type}`;
+
+                if (type === 'success') {
+                    setTimeout(() => {
+                        this.uploadStatus.textContent = '';
+                        this.uploadStatus.className = 'upload-status';
+                    }, 3000);
+                }
+            }
+
+            sendMessage() {
+                const message = this.chatInput.value.trim();
+                if (!message) return;
+
+                console.log('Sending message:', message);
+
+                // Add user message to chat
+                this.addMessage(message, 'user');
+                this.chatInput.value = '';
+                this.chatInput.style.height = 'auto';
+
+                // Show typing indicator
+                this.showTyping();
+
+                // Send via WebSocket
+                if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+                    this.ws.send(JSON.stringify({ message: message }));
+                    console.log('Message sent via WebSocket');
+                } else {
+                    console.error('WebSocket not connected');
+                    this.hideTyping();
+                    this.addMessage('Connection error. Please refresh the page.', 'error');
+                }
+            }
+
+            addMessage(content, type, sources = []) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${type}`;
+
+                if (type === 'system') {
+                    messageDiv.innerHTML = `
+                        <div class="message-bubble" style="background: #e3f2fd; color: #1565c0; border: 1px solid #bbdefb;">
+                            ${content}
+                        </div>
+                    `;
+                } else if (type === 'error') {
+                    messageDiv.innerHTML = `
+                        <div class="message-bubble" style="background: #ffebee; color: #c62828; border: 1px solid #ffcdd2;">
+                            ${content}
+                        </div>
+                    `;
+                } else {
+                    messageDiv.innerHTML = `
+                        <div class="message-bubble">${content}</div>
+                        ${sources && sources.length > 0 ?
+                            `<div class="message-sources">📚 Sources: ${sources.join(', ')}</div>` :
+                            ''}
+                    `;
+                }
+
+                this.chatMessages.appendChild(messageDiv);
+                this.scrollToBottom();
+            }
+
+            showTyping() {
+                const typingDiv = document.createElement('div');
+                typingDiv.className = 'typing-indicator';
+                typingDiv.id = 'typingIndicator';
+                typingDiv.innerHTML = `
+                    AI is thinking...
+                    <div class="typing-dots">
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                        <div class="typing-dot"></div>
+                    </div>
+                `;
+                this.chatMessages.appendChild(typingDiv);
+                this.scrollToBottom();
+            }
+
+            hideTyping() {
+                const typingIndicator = document.getElementById('typingIndicator');
+                if (typingIndicator) {
+                    typingIndicator.remove();
+                }
+            }
+
+            scrollToBottom() {
+                this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
+            }
+        }
+
+        // Global function for example questions
+        function askQuestion(question) {
+            if (window.chatWidget) {
+                window.chatWidget.chatInput.value = question;
+                window.chatWidget.sendMessage();
+            }
+        }
+
+        // Initialize the chat widget when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            console.log('🔧 EdTech Chat Widget - Local Testing Mode');
+            console.log('Make sure your backend is running: python main.py');
+            window.chatWidget = new EdTechChatWidget();
+        });
+
+        // CSS for mobile responsiveness
+        const style = document.createElement('style');
+        style.textContent = `
+            @media (max-width: 480px) {
+                .edtech-chat-widget {
+                    width: 100vw;
+                    height: 100vh;
+                    bottom: 0;
+                    right: 0;
+                    border-radius: 0;
+                }
+
+                .file-upload-wrapper {
+                    flex-direction: column;
+                    gap: 8px;
+                }
+
+                .file-input {
+                    width: 100%;
+                }
+
+                .example-questions {
+                    margin: 10px;
+                    padding: 10px;
+                }
+
+                .message-bubble {
+                    max-width: 90%;
+                }
+
+                .debug-info {
+                    position: relative;
+                    top: 0;
+                    left: 0;
+                    margin: 10px;
+                }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
